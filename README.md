@@ -32,6 +32,24 @@ node index.js 3001
 
 The backend will be available at [http://localhost:3001](http://localhost:3001).
 
+Configure JWT authentication with optional environment variables:
+
+```bash
+JWT_SECRET=your-secret-key
+DATABASE_URL=postgresql://...
+```
+
+Apply Prisma migrations, seed the default administrator, and start the backend:
+
+```bash
+npx prisma migrate deploy
+npm run seed
+node index.js 3001
+```
+
+When `DATABASE_URL` is unset, the app uses a local in-memory fallback admin:
+`admin@ieee.utoronto.ca` with password `Password1!`.
+
 ### Frontend
 
 Open a second terminal, go to the frontend directory, and install the dependencies:

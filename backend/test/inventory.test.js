@@ -2,6 +2,12 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { InventoryItem, InventoryService } = require('../src/inventory');
 const { createApp } = require('../src/app');
+const jwt = require('jsonwebtoken');
+const { JWT_SECRET } = require('../src/middlewares/auth');
+
+const authHeaders = {
+    'Authorization': `Bearer ${jwt.sign({ email: 'test@example.com', role: 'admin', id: 1 }, JWT_SECRET)}`,
+};
 
 test('domain rejects invalid quantities and names', () => {
     const invalidQuantities = [-2147483649, 1.2, '4', null, NaN, Infinity, 2147483648];
@@ -62,7 +68,7 @@ test('HTTP reports invalid JSON and quantities as 400', async () => {
         for (const body of invalidBodies) {
             const response = await fetch(url, {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
+                headers: { 'Content-Type': 'application/json', ...authHeaders },
                 body: body,
             });
             const responseData = await response.json();
