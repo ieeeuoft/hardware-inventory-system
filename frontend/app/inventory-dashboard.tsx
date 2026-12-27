@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import { useRouter } from "next/navigation";
 import {
   useCallback,
   useEffect,
@@ -9,6 +10,7 @@ import {
   type FormEvent,
   type ReactNode,
 } from "react";
+import { useAuth } from "./auth/AuthContext";
 
 type InventoryItem = {
   id: string;
@@ -29,7 +31,8 @@ type IconName =
   | "close"
   | "check"
   | "alert"
-  | "layers";
+  | "layers"
+  | "logout";
 type Editor = { kind: "create" } | { kind: "quantity"; item: InventoryItem };
 
 function Icon({
@@ -81,6 +84,12 @@ function Icon({
         <path d="m12 3 10 5-10 5L2 8l10-5ZM2 12l10 5 10-5M2 16l10 5 10-5" />
       </>
     ),
+    logout: (
+      <>
+        <path d="M10 17l5-5-5-5M15 12H3" />
+        <path d="M12 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6" />
+      </>
+    ),
   };
   return (
     <svg
@@ -112,10 +121,16 @@ class ApiError extends Error {
 async function request<T>(path = "", options?: RequestInit): Promise<T> {
   let response: Response;
   try {
+    const session = localStorage.getItem("auth_session");
+    const token = session ? JSON.parse(session).token : undefined;
     response = await fetch(`/api/items${path}`, {
       ...options,
       cache: "no-store",
-      headers: { "Content-Type": "application/json", ...options?.headers },
+      headers: {
+        "Content-Type": "application/json",
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        ...options?.headers,
+      },
       signal: options?.signal ?? AbortSignal.timeout(15000),
     });
   } catch (error) {
@@ -343,6 +358,15 @@ function ItemEditor({
 }
 
 export default function InventoryDashboard() {
+  const auth = useAuth();
+  const router = useRouter();
+  const avatarInitials = auth.email
+    .split("@")[0]
+    .split(/[._-]/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0].toUpperCase())
+    .join("") || "?";
   const [items, setItems] = useState<InventoryItem[] | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -474,12 +498,37 @@ export default function InventoryDashboard() {
             Workspace<span>/</span>
             <strong>Inventory</strong>
           </div>
-          <span className="branch-tag">IEEE UofT</span>
+          <div className="topbar-actions">
+            <span className="branch-tag">IEEE UofT</span>
+            <details className="profile-menu">
+              <summary className="profile-chip">
+                <span className="profile-avatar" aria-hidden="true">
+                  {avatarInitials}
+                </span>
+                <span className="profile-details">
+                  <strong>{auth.email}</strong>
+                  <span>{auth.role}</span>
+                </span>
+              </summary>
+              <div className="profile-dropdown">
+                <button
+                  className="profile-logout"
+                  onClick={() => {
+                    auth.logout();
+                    router.replace("/login");
+                  }}
+                >
+                  <Icon name="logout" />
+                  Log out
+                </button>
+              </div>
+            </details>
+          </div>
         </header>
         <main id="main-content">
           <div className="page-heading">
             <div>
-              <div className="eyebrow">HARDWARE MANAGEMENT</div>
+              <div className="eyebrow">HARDWARE INVENTORY SYSTEM</div>
               <h1>Inventory</h1>
             </div>
             <button
