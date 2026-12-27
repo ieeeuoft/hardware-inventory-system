@@ -4,6 +4,12 @@ const assert = require('node:assert/strict');
 const { PrismaClient } = require('@prisma/client');
 const { InventoryService, PrismaInventoryRepository } = require('../src/inventory');
 const { createApp } = require('../src/app');
+const jwt = require('jsonwebtoken');
+const { JWT_SECRET } = require('../src/middlewares/auth');
+
+const authHeaders = {
+    'Authorization': `Bearer ${jwt.sign({ email: 'test@example.com', role: 'admin', id: 1 }, JWT_SECRET)}`,
+};
 
 const databaseTestOptions = {
     skip: process.env.RUN_DATABASE_TESTS !== '1',
@@ -26,7 +32,7 @@ test('PostgreSQL API persists counts, accepts zero, and rejects stale concurrent
     function send(url, method, body) {
         return fetch(url, {
             method: method,
-            headers: { 'Content-Type': 'application/json' },
+            headers: { 'Content-Type': 'application/json', ...authHeaders },
             body: JSON.stringify(body),
         });
     }
@@ -77,7 +83,7 @@ test('PostgreSQL API persists counts, accepts zero, and rejects stale concurrent
             await freshClient.$disconnect();
         }
 
-        const listResponse = await fetch(baseUrl);
+        const listResponse = await fetch(baseUrl, { headers: authHeaders });
         const listedItems = await listResponse.json();
         const includesUpdatedItem = listedItems.some((item) => {
             return item.id === itemId && item.quantity === 0;
