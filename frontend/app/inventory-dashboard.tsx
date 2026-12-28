@@ -518,6 +518,12 @@ export default function InventoryDashboard() {
     return () => activeRequest.current?.abort();
   }, [loadItems]);
 
+  //reload items and the category filter options together
+  function refresh() {
+    void loadItems();
+    setCategoryAttempt((attempt) => attempt + 1);
+  }
+
   const counts = {
     all: items?.length ?? 0,
     available: items?.filter((item) => item.quantity > 0).length ?? 0,
@@ -697,7 +703,7 @@ export default function InventoryDashboard() {
               </div>
               <button
                 className="button secondary"
-                onClick={() => void loadItems()}
+                onClick={refresh}
                 disabled={loading}
               >
                 Try again
@@ -722,7 +728,7 @@ export default function InventoryDashboard() {
               <button
                 className="button secondary refresh-button"
                 disabled={loading}
-                onClick={() => void loadItems()}
+                onClick={refresh}
               >
                 <Icon name="refresh" className={loading ? "spinning" : ""} />
                 {loading ? "Loading…" : "Refresh"}
@@ -934,7 +940,7 @@ export default function InventoryDashboard() {
             <div className="panel-footer">
               <span aria-live="polite">
                 {items
-                  ? `Showing ${formatNumber(visibleItems.length)} of ${formatNumber(visibleItems.length)} items`
+                  ? `Showing ${formatNumber(visibleItems.length)} of ${formatNumber(items.length)} items`
                   : "Inventory items"}
               </span>
               <span className="sync-status">
@@ -990,7 +996,7 @@ export default function InventoryDashboard() {
           onSaved={saved}
           onReload={() => {
             setEditor(null);
-            void loadItems();
+            refresh();
           }}
         />
       )}
