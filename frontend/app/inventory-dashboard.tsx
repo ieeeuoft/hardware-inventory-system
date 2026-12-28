@@ -382,7 +382,12 @@ function ItemEditor({
                     checked={categoryIds.includes(category.id)}
                     onChange={() => toggleCategory(category.id)}
                   />
-                  <span>{category.name}</span>
+                  <span
+                    className="item-category"
+                    style={{ "--category-colour": category.colour } as CSSProperties}
+                  >
+                    {category.name}
+                  </span>
                 </label>
               ))}
               {!categoriesLoading && !categoriesError && categories.length === 0 && (
@@ -958,7 +963,7 @@ export default function InventoryDashboard() {
           <p className="category-help">Match any selected category.</p>
           <label className="category-option">
             <input type="checkbox" checked={showUncategorized} onChange={(event) => setShowUncategorized(event.target.checked)} />
-            <span>Uncategorized</span>
+            <span className="item-category uncategorized">Uncategorized</span>
           </label>
           {categoriesLoading && <p className="category-empty" role="status">Loading categories…</p>}
           {categoriesError && <div role="alert" className="category-empty">
@@ -968,7 +973,12 @@ export default function InventoryDashboard() {
           {categories.map((category) => (
             <label className="category-option" key={category.id}>
               <input type="checkbox" checked={selectedCategories.includes(category.id)} onChange={() => setSelectedCategories((selected) => selected.includes(category.id) ? selected.filter((id) => id !== category.id) : [...selected, category.id])} />
-              <span>{category.name}</span>
+              <span
+                className="item-category"
+                style={{ "--category-colour": category.colour } as CSSProperties}
+              >
+                {category.name}
+              </span>
             </label>
           ))}
         </CategoryDrawer>
