@@ -4,7 +4,7 @@ const { InventoryItem, InventoryService, PrismaInventoryRepository } = require('
 const { createApp } = require('../src/app');
 
 test('GET /api/categories returns categories through the service', async () => {
-    const categories = [{ id: 'category-1', name: 'Sensors' }];
+    const categories = [{ id: 'category-1', name: 'Sensors', colour: '#0f766e' }];
     const service = new InventoryService({
         async listCategories() { return categories; },
     });
@@ -196,7 +196,7 @@ test('editing validates name, categories, and version before persisting', () => 
 test('edit endpoint returns the updated item and rejects invalid input', async () => {
     const service = new InventoryService({
         edit(id, name, categoryIds, version) {
-            return { id, name, categories: categoryIds.map((id) => ({ id, name: 'Sensors' })),
+            return { id, name, categories: categoryIds.map((id) => ({ id, name: 'Sensors', colour: '#0f766e' })),
                 quantity: 9, version: version + 1 };
         },
     });
@@ -209,7 +209,7 @@ test('edit endpoint returns the updated item and rejects invalid input', async (
         const response = await send({ name: ' New board ', categoryIds: ['a'], version: 0 });
         assert.equal(response.status, 200);
         assert.deepEqual(await response.json(), { id: 'item-1', name: 'New board',
-            categories: [{ id: 'a', name: 'Sensors' }], quantity: 9, version: 1 });
+            categories: [{ id: 'a', name: 'Sensors', colour: '#0f766e' }], quantity: 9, version: 1 });
         assert.equal((await send({ name: ' ' })).status, 400);
     } finally {
         await new Promise((resolve) => server.close(resolve));
@@ -243,4 +243,32 @@ test('repository edits replace categories without writing quantity and check the
     };
     await assert.rejects(repository.edit('item-1', 'Board', ['gone'], 2),
         (error) => error.status === 400 && error.message.includes('category no longer exists'));
+});
+
+test('every repository query that returns categories includes their colour', async () => {
+    const selects = {};
+    const inventoryItem = {
+        async findMany(query) { selects.list = query.include.categories.select; return []; },
+        async create(query) { selects.create = query.include.categories.select; return {}; },
+        async updateMany() { return { count: 1 }; },
+        async update(query) { selects.edit = query.include.categories.select; return {}; },
+        async findUnique(query) { selects.setQuantity = query.include.categories.select; return {}; },
+    };
+    const repository = new PrismaInventoryRepository({
+        inventoryItem,
+        category: {
+            async findMany(query) { selects.listCategories = query.select; return []; },
+        },
+        $transaction: (run) => run({ inventoryItem }),
+    });
+
+    await repository.listCategories();
+    await repository.list();
+    await repository.create(new InventoryItem('Board', 1), ['a']);
+    await repository.edit('item-1', 'Board', ['a'], 0);
+    await repository.setQuantity('item-1', 2, 1);
+
+    for (const method of ['listCategories', 'list', 'create', 'edit', 'setQuantity']) {
+        assert.equal(selects[method]?.colour, true, `${method} should select colour`);
+    }
 });
