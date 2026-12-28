@@ -542,10 +542,10 @@ tbody tr:hover {
 .item-category {
   max-width: 100%;
   padding: 3px 7px;
-  border: 1px solid #c4dfef;
+  border: 1px solid color-mix(in srgb, var(--category-colour) 30%, white);
   border-radius: 5px;
-  background: #edf6fd;
-  color: var(--blue);
+  background: color-mix(in srgb, var(--category-colour) 10%, white);
+  color: var(--category-colour);
   font-size: 11px;
   line-height: 1.4;
   overflow-wrap: anywhere;

@@ -6,13 +6,13 @@ import {
   useEffect,
   useRef,
   useState,
+  type CSSProperties,
   type FormEvent,
   type ReactNode,
 } from "react";
 
-//in backend, Category it has one more field being a inv item id array, but frontend only uses 
-//id and name
-type Category = { id: string; name: string };
+//using id, name and colour from Category model
+type Category = { id: string; name: string; colour: string };
 type InventoryItem = {
   id: string;
   name: string;
@@ -805,7 +805,13 @@ export default function InventoryDashboard() {
                               <strong>{item.name}</strong>
                               <ul className="item-categories" aria-label="Categories">
                                 {item.categories.length > 0 ? item.categories.map((category) => (
-                                  <li className="item-category" key={category.id}>{category.name}</li>
+                                  <li
+                                    className="item-category"
+                                    key={category.id}
+                                    style={{ "--category-colour": category.colour } as CSSProperties}
+                                  >
+                                    {category.name}
+                                  </li>
                                 )) : (
                                   <li className="item-category uncategorized">Uncategorized</li>
                                 )}

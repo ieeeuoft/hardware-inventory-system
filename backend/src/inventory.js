@@ -1,5 +1,8 @@
 'use strict';
 
+//category fields returned to the frontend
+const categorySelect = { id: true, name: true, colour: true };
+
 class InventoryError extends Error {
     constructor(message, status = 400) {
         super(message);
@@ -46,14 +49,14 @@ class PrismaInventoryRepository {
 
     listCategories() {
         return this.prisma.category.findMany({
-            select: { id: true, name: true },
+            select: categorySelect,
             orderBy: [{ name: 'asc' }, { id: 'asc' }],
         });
     }
 
     list() {
         return this.prisma.inventoryItem.findMany({
-            include: { categories: { select: { id: true, name: true } } }, 
+            include: { categories: { select: categorySelect } }, 
             orderBy: [
                 { name: 'asc' },
                 { id: 'asc' },
@@ -71,7 +74,7 @@ class PrismaInventoryRepository {
                     categories: { connect: categoryIds.map((categoryId) => ({ id: categoryId })) },
                     // connect: [{ id: 'cat_1' }, { id: 'cat_2' }]
                 },
-                include: { categories: { select: { id: true, name: true } } },
+                include: { categories: { select: categorySelect } },
             });
         } catch (error) {
             if (error.code === 'P2025') { // if prisma cant find the category record AKA row
@@ -101,7 +104,7 @@ class PrismaInventoryRepository {
                         set: [],
                         connect: categoryIds.map((categoryId) => ({ id: categoryId })),
                     } },
-                    include: { categories: { select: { id: true, name: true } } },
+                    include: { categories: { select: categorySelect } },
                 });
             });
         } catch (error) {
@@ -144,7 +147,7 @@ class PrismaInventoryRepository {
 
             const updatedItem = await transaction.inventoryItem.findUnique({
                 where: { id: id },
-                include: { categories: { select: { id: true, name: true } } }, 
+                include: { categories: { select: categorySelect } }, 
             });
 
             return updatedItem;

@@ -20,6 +20,7 @@ model InventoryItem {
 model Category {
   id    String          @id @default(uuid())
   name  String          @unique
+  colour String          @default("#0069ad")
   items InventoryItem[]
 }
 
